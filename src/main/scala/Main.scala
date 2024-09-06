@@ -1,10 +1,6 @@
-import Sudoku.Grid.initEmptyCell
-
-import math.random
 import Array.*
 import scala.annotation.tailrec
 import scala.util.Random
-import cats.data.State
 
 object Sudoku {
     private val gridWidth = 9
@@ -41,7 +37,7 @@ object Sudoku {
             val pat = s"[0-9]{$gridSize}".r
 
             if (pat.matches(s)) then {
-                Right(Grid(initEmptyCell.zip(s).map((c, i) => Cell(c.row, c.col, Integer.parseInt(i.toString)))))
+                Right(Grid(Grid.initEmptyCell.zip(s).map((c, i) => Cell(c.row, c.col, Integer.parseInt(i.toString)))))
             } else {
                 Left(RuntimeException(s"A string of length 81 filled with digits is needed!"))
             }
@@ -213,29 +209,51 @@ object Sudoku {
             .take(gridSize - nClues)
             .foldLeft(grid)((g, c) => g.setToZero(c.row, c.col, options=c.options))
 
-        def createPuzzle(grid: Grid, minClues: Int, maxIter: Int = 1000): Either[Throwable, Map[Int, Grid] = {
+        def createPuzzle(minClues: Int, maxIter: Int = 1000): Either[Throwable, (Grid, Map[Int, Grid])] = {
 
-            val solver = Solver(seed=rng.nextInt)
+            val solver = Solver(seed=rng.nextInt, 5000)
+            val grid = createFullGrid().get
 
             def go(grid: Grid,
                    curIter: Int,
                    curClues: Int,
                    minClues: Int,
                    solver: Solver,
-                   triedCells: Vector[Int] = Vector.empty[Int],
-                   puzzles: Map[Int, Grid] = Map.empty[Int, Grid]) = {
-                if (curClues == minClues) || (curIter >= maxIter) {
+                   triedCells: Vector[Cell] = Vector.empty[Cell],
+                   puzzles: Map[Int, Grid] = Map.empty[Int, Grid]): Map[Int, Grid] = {
+                println(s"Solving for $curClues")
+                if (((curClues + 1) == minClues) || (curIter >= maxIter)) {
                     puzzles
                 } else {
-                    val newGrid = removeCells(grid, curClues - 1)
-                    // TODO
+                    val availableCells = grid.nonEmpytCells.filter(c => !triedCells.contains(c))
+
+                    if (availableCells.nonEmpty) {
+                        println(availableCells)
+                        val cellChoice = rng.nextInt(availableCells.length)
+                        println(cellChoice)
+                        val cellToRemove = availableCells(cellChoice)
+                        val newGrid = grid.setToZero(
+                            cellToRemove.row,
+                            cellToRemove.col,
+                            options = cellToRemove.options
+                        )
+                        val solutions = solver.solve(newGrid, SolverMode.SolveAtLeastOne)
+
+                        if (solutions.length > 1) {
+                            go(grid, curIter + 1, curClues, minClues, solver, triedCells :+ cellToRemove, puzzles)
+                        } else {
+                            go(newGrid, curIter + 1, curClues - 1, minClues, solver, triedCells :+ cellToRemove, puzzles + (curClues -> newGrid))
+                        }
+                    } else {
+                        puzzles
+                    }
                 }
             }
 
             if (minClues < 17) {
                 Left(RuntimeException("Number of clues cannot be less than 17"))
             } else {
-
+                Right((grid, go(grid, 0, 80, minClues, solver)))
             }
         }
 
@@ -248,6 +266,7 @@ object Sudoku {
     }
 
     case class Solver(seed: Int = 1234, maxIter: Int = 1000) {
+
         val rng = Random(seed)
 
         def solve(puzzle: Grid, solverMode: SolverMode): Vector[Grid] = {
@@ -314,29 +333,44 @@ object Sudoku {
     val rng = Random()
 
     val gen = Generator(seed=rng.nextInt, maxIter=1000)
-    val gt = gen.createFullGrid()
+//    val gt = gen.createFullGrid()
+//
+//    gt match {
+//        case Some(g) => {
+//            g.display()
+//            println(g.toString)
+//        }
+//        case None => println("No grid.")
+//    }
+//
+//    val g = gt.get
+//    val ans = g.toString
 
-    gt match {
-        case Some(g) => {
-            g.display()
-            println(g.toString)
+//    val puzzle = gen.removeCells(g, 19)
+//
+//    puzzle.display()
+//
+//    val solved = Solver(maxIter=5000).solve(puzzle, SolverMode.SolveAtLeastOne)
+//
+//    println(solved)
+//
+//    println(solved(0).toString == ans)
+//    println(solved.length)
+
+    val puzzles = gen.createPuzzle(17)
+
+    puzzles match {
+        case Right(ans, p) => {
+            println(p.keys.toList.sorted)
+            println(p.keys.min)
+            ans.display()
+            println()
+            p(80).display()
+            println()
+            p(40).display()
         }
-        case None => println("No grid.")
+        case Left(e) => println("nothing")
     }
-
-    val g = gt.get
-    val ans = g.toString
-
-    val puzzle = gen.removeCells(g, 19)
-
-    puzzle.display()
-
-    val solved = Solver(maxIter=5000).solve(puzzle, SolverMode.SolveAtLeastOne)
-
-    println(solved)
-
-    println(solved(0).toString == ans)
-    println(solved.length)
 
 //    solved.get(0).data.zipWithIndex.foreach((c, i) => println(s"i: ${c.options}"))
 
