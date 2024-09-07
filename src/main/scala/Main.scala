@@ -221,16 +221,15 @@ object Sudoku {
                    solver: Solver,
                    triedCells: Vector[Cell] = Vector.empty[Cell],
                    puzzles: Map[Int, Grid] = Map.empty[Int, Grid]): Map[Int, Grid] = {
-                println(s"Solving for $curClues")
+
                 if (((curClues + 1) == minClues) || (curIter >= maxIter)) {
                     puzzles
                 } else {
                     val availableCells = grid.nonEmpytCells.filter(c => !triedCells.contains(c))
 
                     if (availableCells.nonEmpty) {
-                        println(availableCells)
                         val cellChoice = rng.nextInt(availableCells.length)
-                        println(cellChoice)
+
                         val cellToRemove = availableCells(cellChoice)
                         val newGrid = grid.setToZero(
                             cellToRemove.row,
@@ -332,47 +331,38 @@ object Sudoku {
 
     val rng = Random()
 
-    val gen = Generator(seed=rng.nextInt, maxIter=1000)
-//    val gt = gen.createFullGrid()
-//
-//    gt match {
-//        case Some(g) => {
-//            g.display()
-//            println(g.toString)
-//        }
-//        case None => println("No grid.")
-//    }
-//
-//    val g = gt.get
-//    val ans = g.toString
-
-//    val puzzle = gen.removeCells(g, 19)
-//
-//    puzzle.display()
-//
-//    val solved = Solver(maxIter=5000).solve(puzzle, SolverMode.SolveAtLeastOne)
-//
-//    println(solved)
-//
-//    println(solved(0).toString == ans)
-//    println(solved.length)
+    val gen = Generator(seed=1234, maxIter=5000)
 
     val puzzles = gen.createPuzzle(17)
 
     puzzles match {
         case Right(ans, p) => {
-            println(p.keys.toList.sorted)
-            println(p.keys.min)
-            ans.display()
-            println()
-            p(80).display()
-            println()
-            p(40).display()
-        }
-        case Left(e) => println("nothing")
-    }
+            val hardestPuzzle = p(p.keys.min)
+            val solver = Solver()
+            val solutionTrajectory = solver.solve(hardestPuzzle, SolverMode.SolveOne)
 
-//    solved.get(0).data.zipWithIndex.foreach((c, i) => println(s"i: ${c.options}"))
+            if (solutionTrajectory.nonEmpty) {
+                val solution = solutionTrajectory.head
+
+                println(s"Solving puzzle with ${p.keys.min} clues...")
+
+                if (solution.toString == ans.toString) {
+                    println("Correct answer found.")
+                } else {
+                    println("Solution is not correct.")
+                }
+
+                println("Puzzle\n============")
+                hardestPuzzle.display()
+                println("Solution\n============")
+                solution.display()
+            } else {
+                println("Not solution found")
+            }
+
+        }
+        case Left(e) => println("Not solution found")
+    }
 
 
 

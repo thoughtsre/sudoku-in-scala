@@ -8,5 +8,4 @@ lazy val root = project
 
         scalaVersion := scala3Version,
 
-        libraryDependencies += "org.typelevel" %% "cats-core" % "2.12.0"
     )
