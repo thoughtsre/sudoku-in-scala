@@ -1,3 +1,5 @@
+> **This repo has been migrated to [GitHub](https://github.com/thoughtsre/sudoku-in-scala).**
+
 # Sudoku in Scala
 
 This is an interest project to develop a Sudoku generator and solver.
